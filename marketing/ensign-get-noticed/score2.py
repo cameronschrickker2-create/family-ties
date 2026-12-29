@@ -1,5 +1,5 @@
 # Score, sound design and voice mix for the "Get noticed" ad (34.8 s).
-import numpy as np, subprocess
+import numpy as np, subprocess, os, json
 from scipy.signal import butter, sosfilt, fftconvolve
 SR = 48000; END = 34.8; N = int(END * SR); rng = np.random.default_rng(11)
 at = lambda t: int(t * SR); T = np.arange(N) / SR
@@ -99,11 +99,11 @@ for tt, n in [(31.9, 'G4'), (32.5, 'C5'), (33.2, 'E5')]: add(mus, piano(n, 2.5, 
 mus = verb(mus, .3); sfx = verb(sfx, .12)
 
 # voice: phrases from the take, placed on the picture, with a narrator chain
-raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'raw/vo.mp3', '-ac', '1', '-ar', str(SR), '-af',
+raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.environ.get('VO','raw/vo.mp3'), '-ac', '1', '-ar', str(SR), '-af',
     'highpass=f=80,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.2:g=2.5,deesser=i=0.4,acompressor=threshold=-22dB:ratio=3:attack=5:release=140:makeup=3',
     '-f', 'f32le', '-'], capture_output=True).stdout
 v = np.frombuffer(raw, np.float32).astype(float)
-P = [(0.0, 2.25, .6), (2.28, 3.42, 2.9), (3.52, 6.36, 4.6), (6.37, 8.38, 11.2), (8.70, 9.95, 18.15), (10.2, 11.9, 20.7), (12.15, 13.35, 30.8), (13.68, 15.3, 32.1)]
+P = json.loads(os.environ['P']) if 'P' in os.environ else [(0.0, 2.25, .6), (2.28, 3.42, 2.9), (3.52, 6.36, 4.6), (6.37, 8.38, 11.2), (8.70, 9.95, 18.15), (10.2, 11.9, 20.7), (12.15, 13.35, 30.8), (13.68, 15.3, 32.1)]
 vo = np.zeros(N)
 for a, b2, t in P:
     seg = v[at(a):at(b2)].copy(); f = min(len(seg) // 4, at(.015)); seg[:f] *= np.linspace(0, 1, f); g = min(len(seg) // 3, at(.05)); seg[-g:] *= np.linspace(1, 0, g); add(vo, seg, t)
@@ -112,4 +112,4 @@ act = np.convolve((np.abs(vo) > .02).astype(float), np.ones(at(.25)) / at(.25), 
 mix = mus * (1 - .5 * act) + sfx * (1 - .25 * act) + vo * 1.3
 mix[-at(.6):] *= np.linspace(1, 0, at(.6)); mix /= np.max(np.abs(mix)) * 1.05
 st = np.stack([mix, mix], 1); wide = lp(np.roll(mus * (1 - .5 * act), at(.011)), 8000) * .12; st[:, 0] += wide; st[:, 1] -= wide
-st /= np.max(np.abs(st)) * 1.02; st.astype(np.float32).tofile('mix.f32'); print('ok')
+st /= np.max(np.abs(st)) * 1.02; st.astype(np.float32).tofile(os.environ.get('OUT','mix.f32')); print('ok')
