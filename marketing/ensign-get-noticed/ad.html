@@ -1,0 +1,117 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// "Get noticed": a small coffee shop goes from empty to busy. 9:16, 24fps. draw(t) renders one frame.
+const W = 1080, H = 1920, FPS = 24, END = 34.8;
+const c = document.getElementById('c'), x = c.getContext('2d');
+const SIG = '#F2704E', INK = '#11151C', CREAM = '#F1EFEA', MUTED = '#A3AAB7';
+const FD = (w, s) => `${w} ${s}px Unbounded`, FS = (w, s) => `${w} ${s}px Inter`, FM = s => `500 ${s}px "JetBrains Mono"`;
+const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+const eIO = t => { t = Math.min(1, Math.max(0, t)); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const cache = new Map();
+const img = s => { if (!cache.has(s)) cache.set(s, new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s; })); return cache.get(s); };
+const fr = (clip, sec, n) => `fr/${clip}/${String(Math.min(n, Math.max(1, Math.floor(sec * FPS) + 1))).padStart(4, '0')}.jpg`;
+
+const grains = [...Array(6)].map(() => { const g = document.createElement('canvas'); g.width = 270; g.height = 480; const gx = g.getContext('2d'); const d = gx.createImageData(270, 480); for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (Math.random() - .5) * 90; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } gx.putImageData(d, 0, 0); return g; });
+const grain = (t, a) => { x.save(); x.globalAlpha = a; x.globalCompositeOperation = 'overlay'; x.drawImage(grains[Math.floor(t * FPS) % 6], 0, 0, W, H); x.restore(); };
+const vignette = a => { const g = x.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`); x.fillStyle = g; x.fillRect(0, 0, W, H); };
+function cover(im, s = 1, ox = 0, oy = 0) { if (!im) return; const k = Math.max(W / im.width, H / im.height) * s, w = im.width * k, h = im.height * k; x.drawImage(im, (W - w) / 2 + ox, (H - h) / 2 + oy, w, h); }
+
+// big social caption, centred low, word by word
+function caption(text, t0, t1, t, y = 1500, color = CREAM, size = 92) {
+  if (t < t0 || t > t1 + .3) return; const out = cl((t1 + .3 - t) / .3);
+  x.save(); x.font = FD(700, size); x.textAlign = 'center'; x.letterSpacing = '-3px';
+  const words = text.split(' '); const widths = words.map(w => x.measureText(w.replace('*', '') + ' ').width); let cx = W / 2 - widths.reduce((a, b) => a + b, 0) / 2;
+  words.forEach((w, i) => { const a = ease((t - t0 - i * .09) / .3) * out; x.globalAlpha = a; x.fillStyle = w.endsWith('*') ? SIG : color; const ww = w.replace('*', '');
+    x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 30; x.textAlign = 'left'; x.fillText(ww, cx, y + (1 - a) * 40); cx += widths[i]; });
+  x.restore();
+}
+function stamp(text, t, t0, t1) { if (t < t0 || t > t1) return; x.save(); x.globalAlpha = cl((t - t0) / .4) * cl((t1 - t) / .3); x.font = FM(26); x.fillStyle = CREAM; x.letterSpacing = '5px'; x.fillText(text, 96, 210); x.fillStyle = SIG; x.beginPath(); x.arc(74, 201, 7, 0, 7); x.fill(); x.restore(); }
+
+async function shot(clip, n, t, t0, push = .04, from = 0) { const lt = t - t0; cover(await img(fr(clip, from + lt, n)), 1 + push * lt / 4); vignette(.55); }
+
+// phone mockup holding a screen image, with gentle tilt
+function phoneFrame(draw, t, tilt = 0) {
+  x.fillStyle = '#0D1016'; x.fillRect(0, 0, W, H);
+  const g = x.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, 900); g.addColorStop(0, 'rgba(242,112,78,.18)'); g.addColorStop(1, 'rgba(242,112,78,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const pw = 760, ph = pw * 844 / 390, px = (W - pw) / 2, py = (H - ph) / 2;
+  x.save(); x.translate(W / 2, H / 2); x.rotate(tilt * Math.PI / 180); x.translate(-W / 2, -H / 2);
+  x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 80; x.fillStyle = '#05070A'; x.beginPath(); x.roundRect(px - 18, py - 18, pw + 36, ph + 36, 88); x.fill(); x.shadowBlur = 0;
+  x.strokeStyle = '#2A313D'; x.lineWidth = 3; x.stroke();
+  x.save(); x.beginPath(); x.roundRect(px, py, pw, ph, 70); x.clip(); draw(px, py, pw, ph); x.restore();
+  x.fillStyle = '#05070A'; x.beginPath(); x.roundRect(W / 2 - 90, py + 18, 180, 46, 23); x.fill();
+  x.restore();
+  return { px, py, pw, ph };
+}
+function tap(px, py, t, t0) { const lt = t - t0; if (lt < 0 || lt > .7) return; x.save(); x.globalAlpha = 1 - lt / .7; x.strokeStyle = '#fff'; x.lineWidth = 5; x.beginPath(); x.arc(px, py, 30 + lt * 90, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(px, py, 30, 0, 7); x.fill(); x.restore(); }
+
+const ORDERS = [['2× Flat white', 'Lerato · ready 7:45'], ['Honey oat latte + bun', 'Pieter · ready 7:50'], ['4× Cappuccino', 'Office order · 8:05'], ['Iced matcha', 'Amy · ready 8:10'], ['Banana bread + flat white', 'Sipho · 8:15']];
+
+async function draw(t) {
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  if (t < 3.96) { // empty shop
+    await shot('s1', 95, t, 0, .05); stamp('MONDAY · 14:47', t, .3, 3.8);
+    caption('Great coffee.', .5, 2.0, t, 1480); caption('Empty* shop.', 2.2, 3.8, t, 1480);
+    if (t < .6) { x.fillStyle = `rgba(0,0,0,${1 - t / .6})`; x.fillRect(0, 0, W, H); }
+  } else if (t < 7.9) { // she finds us
+    await shot('s2', 95, t, 3.96, .06); stamp('23:48 · STILL OPEN', t, 4.2, 7.7);
+    caption('Then she found us.', 5.3, 7.6, t, 1520, CREAM, 80);
+  } else if (t < 9.6) { // the Ensign site on her phone
+    const lt = t - 7.9, im = await img('fr/ph_hero.png');
+    const z = 1 + .2 * eIO((lt - .2) / 1.2);
+    x.save(); x.translate(W / 2, H * .62); x.scale(z, z); x.translate(-W / 2, -H * .62);
+    const r = phoneFrame((px, py, pw, ph) => { if (im) x.drawImage(im, px, py, pw, ph); }, t, -2 + lt * 1.2);
+    x.restore();
+    if (lt > 1.05) tap(W / 2 + (351 - W / 2) * z, H * .62 + (1696 - H * .62) * z, t, 8.95);
+  } else if (t < 18.0) { // filling in the brief (real recording)
+    const lt = t - 9.6, im = await img(fr('form', lt, 201));
+    phoneFrame((px, py, pw, ph) => { if (im) x.drawImage(im, px, py, pw, ph); }, t, 1.5 - lt * .25);
+    if (lt < .25) { x.fillStyle = `rgba(255,255,255,${.4 * (1 - lt / .25)})`; x.fillRect(0, 0, W, H); }
+  } else if (t < 20.0) { // three weeks later
+    const lt = t - 18; x.fillStyle = '#0D1016'; x.fillRect(0, 0, W, H);
+    const days = Math.min(21, Math.floor(eIO(lt / 1.3) * 21));
+    x.save(); x.textAlign = 'center'; x.font = FD(700, 300); x.fillStyle = CREAM; x.letterSpacing = '-10px'; x.fillText(String(days).padStart(2, '0'), W / 2, H / 2 + 40);
+    x.font = FM(36); x.letterSpacing = '8px'; x.fillStyle = SIG; x.fillText('DAYS LATER', W / 2, H / 2 + 150); x.restore();
+    x.fillStyle = SIG; x.fillRect(W / 2 - 300, H / 2 + 200, 600 * ease(lt / 1.3), 6);
+  } else if (t < 24.3) { // her new website, orders arriving
+    const lt = t - 20, im = await img('fr/th_full.png');
+    const scroll = eIO((lt - .5) / 2.4) * .42;
+    const r = phoneFrame((px, py, pw, ph) => { if (im) { const k = pw / im.width; x.drawImage(im, px, py - scroll * im.height * k, pw, im.height * k); } }, t, -1 + lt * .4);
+    ORDERS.forEach((o, i) => { const t0 = 1.0 + i * .55, a = ease((lt - t0) / .35); if (a <= 0) return;
+      const y = 300 + i * 150 - (1 - a) * 60; x.save(); x.globalAlpha = a; x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 40;
+      x.fillStyle = 'rgba(245,242,236,.97)'; x.beginPath(); x.roundRect(150, y, 780, 124, 30); x.fill(); x.shadowBlur = 0;
+      x.fillStyle = '#E8A317'; x.beginPath(); x.roundRect(176, y + 26, 72, 72, 18); x.fill(); x.fillStyle = '#2B1B12'; x.font = FD(700, 36); x.textAlign = 'center'; x.fillText('T', 212, y + 75); x.textAlign = 'left';
+      x.fillStyle = '#2B1B12'; x.font = FS(700, 30); x.fillText('New order · ' + o[0], 272, y + 56); x.font = FS(500, 26); x.fillStyle = '#6E6259'; x.fillText(o[1], 272, y + 96); x.restore(); });
+    caption('On the map.', 2.6, 4.2, lt + 0, 1640, CREAM, 86);
+  } else if (t < 26.3) { // open sign
+    await shot('s5', 95, t, 24.3, .05); stamp('TUESDAY · 07:00', t, 24.4, 26.2);
+    if (t < 24.45) { x.fillStyle = `rgba(255,240,220,${1 - (t - 24.3) / .15})`; x.fillRect(0, 0, W, H); }
+  } else if (t < 30.25) { // busy shop
+    await shot('s6', 95, t, 26.3, .06);
+    caption('Busy*. Every day.', 27.0, 30.0, t, 1520, CREAM, 88);
+  } else { // end card
+    const lt = t - 30.25; x.fillStyle = INK; x.fillRect(0, 0, W, H);
+    const g = x.createRadialGradient(W / 2, 760, 0, W / 2, 760, 800); g.addColorStop(0, `rgba(242,112,78,${.18 * ease(lt / 1)})`); g.addColorStop(1, 'rgba(242,112,78,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // E-flag mark builds
+    const k = 4.4, ox = W / 2 - 28 * k, oy = 600, p = ease(lt / .9);
+    x.save(); x.translate(ox, oy); x.scale(k, k); x.fillStyle = CREAM;
+    x.fillRect(0, 64 - 64 * p, 9, 64 * p); const a2 = ease((lt - .25) / .5); x.fillRect(8.5, 24.5, 32.5 * a2, 15); x.fillRect(8.5, 49, 44.5 * a2, 15);
+    const q = ease((lt - .45) / .5); if (q > 0) { x.fillStyle = SIG; const L = 47 * q, wv = Math.sin(lt * 5) * 1.2 * q; x.beginPath(); x.moveTo(8.5, 0); x.lineTo(9 + L, wv); x.lineTo(9 + L - 7 * q, 7.5); x.lineTo(9 + L, 15 + wv); x.lineTo(8.5, 15); x.fill(); }
+    x.restore();
+    x.textAlign = 'center'; x.letterSpacing = '-2px';
+    x.globalAlpha = ease((lt - .5) / .4); x.font = FD(600, 92); x.fillStyle = CREAM; x.fillText('Ensign Studio', W / 2, 1040);
+    x.globalAlpha = ease((lt - 1.7) / .4); x.font = FD(700, 104); x.fillStyle = SIG; x.fillText('Get noticed.', W / 2, 1220);
+    x.globalAlpha = ease((lt - 2.6) / .4); x.letterSpacing = '4px'; x.font = FM(34); x.fillStyle = CREAM; x.fillText('ENSIGN-STUDIO.NETLIFY.APP', W / 2, 1480);
+    x.letterSpacing = '0px'; x.font = FS(500, 34); x.fillStyle = MUTED; x.fillText('Website · shop · CRM · launch film', W / 2, 1550);
+    x.globalAlpha = 1; x.textAlign = 'left'; x.letterSpacing = '0px';
+    if (lt < .12) { x.fillStyle = `rgba(255,240,230,${.7 * (1 - lt / .12)})`; x.fillRect(0, 0, W, H); }
+    if (t > END - .6) { x.fillStyle = `rgba(0,0,0,${ease((t - (END - .6)) / .6)})`; x.fillRect(0, 0, W, H); }
+  }
+  grain(t, t >= 30.25 || (t >= 7.9 && t < 24.3) ? .045 : .075);
+}
+window.draw = draw; window.END = END;
+window.ready = Promise.all(['700 60px Unbounded', '600 60px Unbounded', '500 20px "JetBrains Mono"', '700 20px Inter', '500 20px Inter'].map(f => document.fonts.load(f)));
+</script></body></html>

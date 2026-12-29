@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FBF4E8;--choc:#2B1B12;--mustard:#E8A317;--terra:#C2552E;--sage:#7C8C6A}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--choc);font:15px/1.5 Inter,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px}
+.logo{font-family:Fraunces;font-weight:800;font-size:22px}.logo span{color:var(--terra)}
+.cta{background:var(--choc);color:var(--cream);border-radius:999px;padding:9px 14px;font-weight:600;font-size:13px}
+.hero{margin:6px 14px;border-radius:24px;overflow:hidden;position:relative;height:340px;background:linear-gradient(160deg,#E8A317,#C2552E)}
+.hero .cup{position:absolute;right:-30px;bottom:-30px;width:250px;height:250px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#3B2416 38%,#F5E6CC 39%,#F5E6CC 52%,rgba(255,255,255,.0) 53%)}
+.hero .txt{position:absolute;left:18px;top:26px;right:18px;color:#FFF8EC}
+.hero h1{font-family:Fraunces;font-size:44px;line-height:.95;margin:10px 0}
+.hero .pill{display:inline-block;background:rgba(255,255,255,.2);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600}
+.hero .order{position:absolute;left:18px;bottom:20px;background:var(--cream);color:var(--choc);border-radius:999px;padding:12px 18px;font-weight:700}
+h2{font-family:Fraunces;font-size:26px;margin:26px 18px 10px}
+.menu{display:grid;gap:10px;margin:0 14px}
+.item{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:12px}
+.item i{width:46px;height:46px;border-radius:12px;flex:none}
+.item b{display:block}.item small{color:#7A6A5E}.item em{margin-left:auto;font-style:normal;font-weight:700}
+.add{width:30px;height:30px;border-radius:50%;background:var(--mustard);display:grid;place-items:center;font-weight:800;margin-left:10px}
+.hours{margin:22px 14px;background:var(--choc);color:var(--cream);border-radius:18px;padding:16px}
+.hours b{font-family:Fraunces;font-size:20px}
+.stars{color:var(--mustard);letter-spacing:2px}
+</style></head><body>
+<header><div class="logo">Thandi's<span>.</span></div><div class="cta">Order ahead</div></header>
+<section class="hero"><div class="cup"></div><div class="txt"><span class="pill">Open 7am · Corner of Main &amp; Vine</span><h1>Coffee worth crossing the street for</h1><span class="stars">★★★★★</span> <small>Loved by the neighbourhood</small></div><div class="order">Order now →</div></section>
+<h2>Today's menu</h2>
+<div class="menu">
+<div class="item"><i style="background:#C98A4B"></i><div><b>Flat white</b><small>Double shot, silky milk</small></div><em>R38</em><span class="add">+</span></div>
+<div class="item"><i style="background:#E8A317"></i><div><b>Honey oat latte</b><small>House favourite</small></div><em>R45</em><span class="add">+</span></div>
+<div class="item"><i style="background:#7C8C6A"></i><div><b>Matcha, iced</b><small>Ceremonial grade</small></div><em>R48</em><span class="add">+</span></div>
+<div class="item"><i style="background:#C2552E"></i><div><b>Cinnamon bun</b><small>Baked at 6am</small></div><em>R32</em><span class="add">+</span></div>
+<div class="item"><i style="background:#3B2416"></i><div><b>Banana bread</b><small>With salted butter</small></div><em>R36</em><span class="add">+</span></div>
+</div>
+<div class="hours"><b>Come say hi</b><br>Mon–Sat 7:00–16:00 · Sun 8:00–13:00<br>Order ahead and skip the queue.</div>
+</body></html>
